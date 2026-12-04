@@ -1,0 +1,29 @@
+FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends netcat-openbsd \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY . .
+
+RUN if [ -f pyproject.toml ]; then uv sync; else uv venv && uv pip install fastapi "uvicorn[standard]" httpx pydantic pydantic-settings motor redis sqlalchemy aiomysql alembic; fi
+
+ENV WATCHFILES_FORCE_POLLING=true \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:${PATH}"
+
+EXPOSE 3002
+
+# Wait for mongo and redis, run migrations (alembic if present; no-op otherwise),
+# then start uvicorn with reload. Re-runs on every container restart.
+CMD ["sh", "-c", "\
+    until nc -z \"$DB_HOST\" \"$DB_PORT\"; do echo \"waiting for mysql $DB_HOST:$DB_PORT...\"; sleep 2; done; \
+    until nc -z \"$MONGO_HOST\" \"$MONGO_PORT\"; do echo \"waiting for mongo $MONGO_HOST:$MONGO_PORT...\"; sleep 2; done; \
+    until nc -z \"$REDIS_HOST\" \"$REDIS_PORT\"; do echo \"waiting for redis $REDIS_HOST:$REDIS_PORT...\"; sleep 2; done; \
+    echo 'infra is up, running migrations'; \
+    if [ -f alembic.ini ]; then uv run alembic upgrade head; else echo 'no alembic.ini yet, skipping migrations'; fi; \
+    if [ -f pyproject.toml ]; then uv run uvicorn diwan.main:app --host 0.0.0.0 --port 3002 --reload; \
+    else uv run uvicorn main:app --host 0.0.0.0 --port 3002 --reload; fi"]
