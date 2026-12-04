@@ -34,44 +34,47 @@ Diwan never places real orders in Phase 1, and it never handles user login: it f
 
 ```text
 samrajya-diwan/
-├── .venv/                    # Virtual environment, created by uv (never committed)
-├── .python-version           # Python version for this project
-├── pyproject.toml            # Project metadata and dependencies (replaces requirements.txt)
-├── uv.lock                   # Exact resolved versions (committed)
-├── .env.example              # Variable names with placeholder values
-├── .gitignore
-├── src/
-│   └── diwan/                # Main application package
-│       ├── __init__.py
-│       ├── main.py           # Entry point: FastAPI app (uvicorn diwan.main:app)
-│       ├── config.py         # Settings from environment variables, validated at boot
-│       ├── logging_config.py # JSON logs in the same shape as Dwarpal (pino)
-│       ├── auth/             # Fetches the Fyers token from Dwarpal
-│       │   ├── __init__.py
-│       │   └── dwarpal_client.py
-│       ├── market_data/      # Fyers sockets, candles, momentum ranking, depth
-│       │   ├── __init__.py
-│       │   ├── feed.py
-│       │   ├── candles.py
-│       │   └── ranking.py
-│       ├── strategy/         # Pure SMC functions, shared by live trading and backtests
-│       │   ├── __init__.py
-│       │   └── order_block.py
-│       ├── paper_trading/    # Paper orders, positions and ledger
-│       │   ├── __init__.py
-│       │   └── service.py
-│       ├── events/           # trade.closed producer (Redis Streams)
-│       │   ├── __init__.py
-│       │   └── publisher.py
-│       ├── api/              # REST routes for Darbar
-│       │   ├── __init__.py
-│       │   └── routes.py
-│       ├── shared/           # Data models and utilities used by several features
-│       │   ├── __init__.py
-│       │   └── models.py
-│       └── backtest/         # python -m diwan.backtest
-│           ├── __init__.py
-│           └── __main__.py
+├── .venv/                   # Virtual environment (python3 -m venv .venv, never committed)
+├── requirements.txt         # Project dependencies (pip install -r requirements.txt)
+├── .gitignore               # Ignores .venv/, .env, __pycache__/, *.parquet
+├── AGENTS.md                # Architecture & coding conventions for AI agents
+├── main.py                  # Entry point: FastAPI app (uvicorn main:app --reload --port 3002)
+├── app/                     # Main application package
+│   ├── __init__.py
+│   ├── config.py            # Settings from environment variables, validated at boot
+│   ├── logging.py           # JSON logs in the same shape as Dwarpal (service=diwan)
+│   ├── providers/           # External data & token providers (zero trading math here)
+│   │   ├── __init__.py
+│   │   ├── dwarpal.py       # Wakes Dwarpal (/health) & fetches Fyers token (/v1/internal/fyers-token)
+│   │   ├── fyers.py         # Fyers Data Socket & TBT Socket + bounded asyncio queue
+│   │   ├── nse.py           # NSE all stock list
+│   │   └── yahoo.py         # Batched yfinance NSE ticker-tape & historical OHLCV fetcher
+│   ├── db/                  # Database & event stream connectors
+│   │   ├── __init__.py
+│   │   ├── mysql.py         # Collections: trades, user auth check
+│   │   ├── mongo.py         # Collections: watchlists, active_zones, paper_wallet
+│   │   └── redis.py         # trade.closed producer (Upstash Redis Streams XADD)
+│   ├── market/              # Stock listing, search, watchlists, movers & candles
+│   │   ├── __init__.py
+│   │   ├── symbols.py       # NSE Symbol Master (search by symbol or sector)
+│   │   ├── watchlist.py     # Watchlist rules (max 2 watchlists, max 10 stocks per watchlist)
+│   │   ├── movers.py        # Top gainers & top losers ranking + RankDelta
+│   │   └── candles.py       # In-memory 1m / 5m OHLCV tick aggregation
+│   ├── execution/           # Paper orders, journal comments, EOD square-off & portfolio
+│   │   ├── __init__.py
+│   │   ├── port.py          # ExecutionPort interface (PaperExecutor now, FyersExecutor later)
+│   │   ├── paper.py         # Buy/sell orders, open all day until executed or 3:20 PM IST EOD
+│   │   └── portfolio.py     # Balance, margin, live unrealized PnL & trade journal view
+│   ├── strategy/            # Pure SMC functions, shared by live trading and backtests
+│   │   ├── __init__.py
+│   │   ├── base.py          # Common strategy interface
+│   │   └── smc_ob.py        # SMC Order Block + FVG + Liquidity Sweep
+│   ├── api/                 # REST & SSE routes for Darbar
+│   │   ├── __init__.py
+│   │   ├── market.py        # /v1/stocks/search, /v1/market/ticker-tape, /v1/market/movers, /v1/watchlists
+│   │   ├── paper.py         # /v1/paper/orders (with journal comment), /v1/paper/trades
+│   │   └── portfolio.py     # /v1/portfolio
+│   └── backtest.py          # CLI entry point: python -m app.backtest
 └── tests/
     ├── test_order_block.py
     └── test_candles.py
