@@ -1,18 +1,19 @@
-"""Samrajya Diwan — HTTP service.
+from contextlib import asynccontextmanager
 
-Run:
-    pip install fastapi uvicorn
-    uvicorn main:app --reload --port 3002
-"""
-
-from dataclasses import asdict
-
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import Response
+from fastapi import FastAPI
 
 from app.api import market
+from app.db.redis import close_redis, init_redis
 
-app = FastAPI(title="Samrajya Diwan", version="0.1")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_redis()
+    yield
+    await close_redis()
+
+
+app = FastAPI(title="Samrajya Diwan", version="0.1", lifespan=lifespan)
 app.include_router(market.router)
 
 
