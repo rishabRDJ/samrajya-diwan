@@ -57,7 +57,6 @@ async def ping() -> bool:
 
 
 async def set_json(key: str, value: Any, *, ex: int | None = None) -> None:
-    """Store a JSON-serializable value. `ex` is TTL seconds (None = no expiry)."""
     await get_client().set(key, json.dumps(value), ex=ex)
 
 
