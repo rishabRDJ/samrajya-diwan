@@ -2,19 +2,24 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import market
+from app.api import dev, market
 from app.db.redis import close_redis, init_redis
+from app.workers.ist_clock import ist_clock_worker
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_redis()
-    yield
-    await close_redis()
-
+    await ist_clock_worker.start()
+    try:
+        yield
+    finally:
+        await ist_clock_worker.stop()
+        await close_redis()
 
 app = FastAPI(title="Samrajya Diwan", version="0.1", lifespan=lifespan)
 app.include_router(market.router)
+app.include_router(dev.router)
 
 
 @app.get("/health")
