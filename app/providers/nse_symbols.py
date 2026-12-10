@@ -152,12 +152,13 @@ async def load_market_snapshot() -> dict:
     errors: dict[str, str] = {}
     for slug, result in indices_results.items():
         if isinstance(result, IndexSnapshot):
-            # Response shape: {name, fetched_at, isins} — `source` deliberately omitted.
+            # Response shape: {name, fetched_at, isins, symbols} — `source` deliberately omitted.
             indices.append(
                 {
                     "name": result.name,
                     "fetched_at": result.fetched_at,
                     "isins": result.isins,
+                    "symbols": result.symbols,
                 }
             )
         else:

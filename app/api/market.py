@@ -16,7 +16,7 @@ KEY_META = "market:nse:meta"
 
 
 def _shape_indices(indices: list[dict]) -> list[dict]:
-    """Add `id` and `count`; preserve name/fetched_at/isins; drop no fields."""
+    """Add `id` and `count`; preserve name/fetched_at/isins/symbols."""
     return [
         {
             "id": idx["name"].replace(" ", "_"),
@@ -24,6 +24,7 @@ def _shape_indices(indices: list[dict]) -> list[dict]:
             "count": len(idx["isins"]),
             "fetched_at": idx["fetched_at"],
             "isins": idx["isins"],
+            "symbols": idx["symbols"],
         }
         for idx in indices
     ]

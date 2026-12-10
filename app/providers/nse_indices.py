@@ -79,12 +79,17 @@ class IndexSnapshot:
     def isins(self) -> list[str]:
         return [m.isin for m in self.members]
 
+    @property
+    def symbols(self) -> list[str]:
+        return [m.symbol for m in self.members]
+
     def to_dict(self) -> dict:
         return {
             "name": self.name,
             "fetched_at": self.fetched_at,
             "source": self.source,
             "isins": self.isins,
+            "symbols": self.symbols,
         }
 
 
