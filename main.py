@@ -5,15 +5,18 @@ from fastapi import FastAPI
 from app.api import dev, market
 from app.db.redis import close_redis, init_redis
 from app.workers.ist_clock import ist_clock_worker
+from app.workers.price_snapshot import price_snapshot_worker
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_redis()
     await ist_clock_worker.start()
+    await price_snapshot_worker.start()
     try:
         yield
     finally:
+        await price_snapshot_worker.stop()
         await ist_clock_worker.stop()
         await close_redis()
 

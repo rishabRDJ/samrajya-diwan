@@ -133,6 +133,9 @@ class IstClockWorker:
                     "source": "api",
                 },
             )
+            logger.info(
+                "Redis snapshot stored %s=market_live=%s", REDIS_STATUS_KEY, live
+            )
         except Exception as exc:
             logger.warning("Failed to persist market status to Redis: %s", exc)
         if previous != live:

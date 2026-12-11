@@ -11,8 +11,6 @@ Output matches Dwarpal's nestjs-pino setup so the same queries work across servi
 - reqId: read from `request_id_var`; omitted outside a request (startup, workers).
 - err: pino std error shape {type, message, stack, code?}.
 - local env: single-line pretty output like pino-pretty (local clock, console only).
-
-Named logging_config.py, not logging.py, so it can never shadow the stdlib module.
 """
 
 import json

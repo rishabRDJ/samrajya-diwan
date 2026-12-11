@@ -70,3 +70,14 @@ class MarketTick(BaseModel):
     iperChange: float | None = None
 
     orderBook: OrderBook | None = None
+
+
+class TickerPrice(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    symbol: str
+    ltp: float
+    change: float | None = None
+    pchange: float | None = None
+    volume: int | None = None
+    t: int

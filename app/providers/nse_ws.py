@@ -6,6 +6,10 @@ from urllib.parse import quote
 
 import websockets
 
+from app.providers.nse_parse import to_ticker_price
+from app.schemas.market_tick import MarketTick
+from app.services.price_store import price_store
+
 logger = logging.getLogger(__name__)
 
 NSE_WS_HOST = "wss://streamer.nseindia.com"
@@ -75,7 +79,15 @@ class NseWebSocketClient:
                 pass
 
     async def _handle_message(self, message: str | bytes) -> None:
-        logger.debug("NSE message: %s", message)
+        try:
+            tick = MarketTick.model_validate_json(message)
+            price = to_ticker_price(tick)
+            if price is None:
+                return
+            price_store.write(price)
+            logger.debug("price stored %s ltp=%s", price.symbol, price.ltp)
+        except Exception as exc:
+            logger.warning("Dropping NSE message due to error: %s", exc)
 
 
 nse_ws_client = NseWebSocketClient()
