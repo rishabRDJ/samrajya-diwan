@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import dev, market, stocks
+from app.config import settings
 from app.db.redis import close_redis, init_redis
 from app.workers.ist_clock import ist_clock_worker
 from app.workers.market_refresh import market_refresh_worker
@@ -24,6 +26,32 @@ async def lifespan(app: FastAPI):
         await close_redis()
 
 app = FastAPI(title="Samrajya Diwan", version="0.1", lifespan=lifespan)
+
+
+def _split_cors(origins: list[str]) -> tuple[list[str], str | None]:
+    """Split CORS_ORIGINS into exact origins and a combined /regex/ pattern."""
+    exact: list[str] = []
+    regexes: list[str] = []
+    for o in origins:
+        if o.startswith("/") and o.endswith("/") and len(o) > 2:
+            regexes.append(o[1:-1])
+        else:
+            exact.append(o)
+    pattern = "|".join(f"(?:{r})" for r in regexes) if regexes else None
+    return exact, pattern
+
+
+_cors_exact, _cors_regex = _split_cors(settings.cors_origins)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_exact,
+    allow_origin_regex=_cors_regex,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.include_router(market.router)
 app.include_router(dev.router)
 app.include_router(stocks.router)
