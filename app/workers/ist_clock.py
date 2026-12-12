@@ -12,7 +12,8 @@ logger = logging.getLogger(__name__)
 
 IST = timezone(timedelta(hours=5, minutes=30))
 TICK_SECONDS = 60
-STATUS_CHECK_INTERVAL_MIN = 15
+STATUS_CHECK_INTERVAL_OPEN_MIN = 5
+STATUS_CHECK_INTERVAL_CLOSED_MIN = 15
 MARKET_OPEN = time(9, 15)
 MARKET_CLOSE = time(15, 30)
 REDIS_STATUS_KEY = "market:nse:status"
@@ -100,7 +101,12 @@ class IstClockWorker:
     async def _tick(self) -> None:
         now = _ist_now()
         self.last_ist_time = now
-        if now.minute % STATUS_CHECK_INTERVAL_MIN == 0:
+        interval = (
+            STATUS_CHECK_INTERVAL_OPEN_MIN
+            if self.market_live
+            else STATUS_CHECK_INTERVAL_CLOSED_MIN
+        )
+        if now.minute % interval == 0:
             await self._check_status()
         await self._reconcile_connection()
 
