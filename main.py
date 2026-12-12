@@ -54,7 +54,8 @@ app.add_middleware(
 )
 
 app.include_router(market.router)
-app.include_router(dev.router)
+if settings.app_env == "local":
+    app.include_router(dev.router)
 app.include_router(stocks.router)
 
 
