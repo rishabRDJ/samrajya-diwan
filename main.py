@@ -8,12 +8,13 @@ from app.config import settings
 from app.db.redis import close_redis, init_redis
 from app.workers.ist_clock import ist_clock_worker
 from app.workers.market_refresh import market_refresh_worker
-from app.workers.price_snapshot import price_snapshot_worker
+from app.workers.price_snapshot import price_snapshot_worker, restore_price_store
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_redis()
+    await restore_price_store()
     await ist_clock_worker.start()
     await price_snapshot_worker.start()
     await market_refresh_worker.start()

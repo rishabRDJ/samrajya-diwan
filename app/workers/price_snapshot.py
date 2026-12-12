@@ -14,6 +14,20 @@ SNAPSHOT_INTERVAL_MIN = 15
 REDIS_LTP_KEY = "market:nse:ltp"
 
 
+async def restore_price_store() -> None:
+    """One-shot startup: restore price_store from the last Redis snapshot."""
+    try:
+        mapping = await redis_store.get_client().hgetall(REDIS_LTP_KEY)
+    except Exception as exc:
+        logger.warning("Price store restore skipped: %s", exc)
+        return
+    if not mapping:
+        logger.info("No cached prices in %s; starting empty", REDIS_LTP_KEY)
+        return
+    loaded = price_store.load(mapping)
+    logger.info("Restored price store from %s: %d symbols", REDIS_LTP_KEY, loaded)
+
+
 class PriceSnapshotWorker:
     def __init__(self) -> None:
         self._task: asyncio.Task | None = None
