@@ -81,6 +81,15 @@ class PriceSnapshotWorker:
         await self._snapshot(now)
         self._last_snapshot_minute = bucket
 
+    async def snapshot_now(self, reason: str) -> None:
+        """Force a snapshot regardless of market_live or minute alignment."""
+        if len(price_store) == 0:
+            logger.info("Price store empty; skipping forced snapshot (%s)", reason)
+            return
+        now = datetime.now(IST)
+        logger.info("Forcing price snapshot (%s)", reason)
+        await self._snapshot(now)
+
     async def _snapshot(self, now: datetime) -> None:
         prices = price_store.all()
         mapping = {sym: price.model_dump_json() for sym, price in prices.items()}

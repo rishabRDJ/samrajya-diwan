@@ -22,6 +22,10 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         await market_refresh_worker.stop()
+        try:
+            await price_snapshot_worker.snapshot_now("shutdown")
+        except Exception:
+            pass
         await price_snapshot_worker.stop()
         await ist_clock_worker.stop()
         await close_redis()

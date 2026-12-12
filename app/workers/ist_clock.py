@@ -146,6 +146,13 @@ class IstClockWorker:
             logger.warning("Failed to persist market status to Redis: %s", exc)
         if previous != live:
             logger.info("marketLive transition %s -> %s", previous, live)
+            if previous and not live:
+                from app.workers.price_snapshot import price_snapshot_worker
+
+                try:
+                    await price_snapshot_worker.snapshot_now("market_live true->false")
+                except Exception as exc:
+                    logger.warning("Close-time snapshot failed: %s", exc)
 
     async def _reconcile_connection(self) -> None:
         if self.market_live and not self.nse_connection:
