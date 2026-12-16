@@ -8,7 +8,9 @@ RUN apt-get update \
 
 COPY . .
 
-RUN if [ -f pyproject.toml ]; then uv sync; else uv venv && uv pip install fastapi "uvicorn[standard]" httpx pydantic pydantic-settings motor redis sqlalchemy aiomysql alembic; fi
+RUN if [ -f pyproject.toml ]; then uv sync; \
+    elif [ -f requirements.txt ]; then uv venv && uv pip install -r requirements.txt; \
+    else uv venv && uv pip install fastapi "uvicorn[standard]" httpx pydantic pydantic-settings motor redis sqlalchemy asyncpg alembic; fi
 
 ENV WATCHFILES_FORCE_POLLING=true \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -20,7 +22,7 @@ EXPOSE 3002
 # Wait for mongo and redis, run migrations (alembic if present; no-op otherwise),
 # then start uvicorn with reload. Re-runs on every container restart.
 CMD ["sh", "-c", "\
-    until nc -z \"$DB_HOST\" \"$DB_PORT\"; do echo \"waiting for mysql $DB_HOST:$DB_PORT...\"; sleep 2; done; \
+    until nc -z \"$DB_HOST\" \"$DB_PORT\"; do echo \"waiting for postgres $DB_HOST:$DB_PORT...\"; sleep 2; done; \
     until nc -z \"$MONGO_HOST\" \"$MONGO_PORT\"; do echo \"waiting for mongo $MONGO_HOST:$MONGO_PORT...\"; sleep 2; done; \
     until nc -z \"$REDIS_HOST\" \"$REDIS_PORT\"; do echo \"waiting for redis $REDIS_HOST:$REDIS_PORT...\"; sleep 2; done; \
     echo 'infra is up, running migrations'; \
