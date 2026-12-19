@@ -7,7 +7,7 @@ from typing import Any
 import redis.asyncio as redis_async
 from redis.asyncio import Redis
 
-from app.config import settings
+from diwan.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +47,7 @@ def get_client() -> Redis:
 
 
 # --- Generic helpers ---------------------------------------------------------
+
 
 async def ping() -> bool:
     try:

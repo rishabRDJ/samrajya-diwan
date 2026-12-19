@@ -18,7 +18,7 @@ import logging
 import sys
 import traceback
 from contextvars import ContextVar
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 # Set by HTTP middleware per request; copied into asyncio tasks automatically.
@@ -43,11 +43,25 @@ CENSOR = "[REDACTED]"
 REDACT_KEYS = frozenset(
     k.lower()
     for k in (
-        "authorization", "cookie", "set-cookie",
-        "password", "currentPassword", "newPassword", "passwordHash",
-        "refreshToken", "accessToken", "tokenHash",
-        "password_hash", "refresh_token", "access_token", "token_hash",
-        "secret", "app_secret", "client_secret", "secret_key", "api_key",
+        "authorization",
+        "cookie",
+        "set-cookie",
+        "password",
+        "currentPassword",
+        "newPassword",
+        "passwordHash",
+        "refreshToken",
+        "accessToken",
+        "tokenHash",
+        "password_hash",
+        "refresh_token",
+        "access_token",
+        "token_hash",
+        "secret",
+        "app_secret",
+        "client_secret",
+        "secret_key",
+        "api_key",
     )
 )
 
@@ -97,7 +111,7 @@ def _json_default(obj: Any) -> Any:
     if isinstance(obj, datetime):
         if obj.tzinfo is None:
             return obj.isoformat()  # naive: cannot know its zone, emit as-is
-        return obj.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+        return obj.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
     if isinstance(obj, BaseException):
         return serialize_error(obj)
     return str(obj)

@@ -2,9 +2,9 @@ import logging
 
 from fastapi import APIRouter, HTTPException
 
-from app.db import redis as redis_store
-from app.providers.nse_indices import utc_now_z
-from app.providers.nse_symbols import load_market_snapshot
+from diwan.db import redis as redis_store
+from diwan.providers.nse_indices import utc_now_z
+from diwan.providers.nse_symbols import load_market_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +36,9 @@ async def refresh():
     try:
         snapshot = await load_market_snapshot()
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"failed to load market snapshot: {exc}")
+        raise HTTPException(
+            status_code=502, detail=f"failed to load market snapshot: {exc}"
+        ) from exc
 
     equities = snapshot["equities"]
     indices = _shape_indices(snapshot["indices"])

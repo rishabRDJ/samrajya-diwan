@@ -4,7 +4,7 @@ import logging
 import time
 from datetime import datetime, timedelta, timezone
 
-from app.schemas.market_tick import MarketTick, TickerPrice
+from diwan.schemas.market_tick import MarketTick, TickerPrice
 
 logger = logging.getLogger(__name__)
 

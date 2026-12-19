@@ -5,7 +5,7 @@ import logging
 import random
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
@@ -45,10 +45,10 @@ class CorruptIndexData(Exception):
 
 @dataclass(frozen=True)
 class IndexConfig:
-    slug: str          # used in the Redis key, e.g. "nifty50"
-    name: str          # display name, e.g. "NIFTY 50"
-    url: str           # constituents CSV
-    min_members: int   # sanity floor; fewer rows means a broken or partial download (min 1)
+    slug: str  # used in the Redis key, e.g. "nifty50"
+    name: str  # display name, e.g. "NIFTY 50"
+    url: str  # constituents CSV
+    min_members: int  # sanity floor; fewer rows means a broken or partial download (min 1)
 
 
 INDICES: tuple[IndexConfig, ...] = (
@@ -71,7 +71,7 @@ class IndexMember:
 @dataclass(frozen=True)
 class IndexSnapshot:
     name: str
-    fetched_at: str    # UTC, "YYYY-MM-DDTHH:MM:SSZ"
+    fetched_at: str  # UTC, "YYYY-MM-DDTHH:MM:SSZ"
     source: str
     members: tuple[IndexMember, ...]
 
@@ -94,7 +94,7 @@ class IndexSnapshot:
 
 
 def utc_now_z() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 async def _download(client: httpx.AsyncClient, url: str) -> str:
@@ -182,7 +182,7 @@ async def fetch_all_indices(
 
     snapshots: dict[str, IndexSnapshot | Exception] = {}
     by_isin: dict[str, dict] = {}
-    for cfg, result in zip(indices, results):
+    for cfg, result in zip(indices, results, strict=False):
         if isinstance(result, BaseException) and not isinstance(result, Exception):
             raise result  # cancellation / KeyboardInterrupt must propagate
         if isinstance(result, Exception):

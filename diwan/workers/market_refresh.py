@@ -2,9 +2,9 @@
 
 import asyncio
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from app.api import market
+from diwan.api import market
 
 logger = logging.getLogger(__name__)
 
@@ -13,9 +13,7 @@ REFRESH_MINUTE_UTC = 0
 
 
 def _seconds_until_next_run(now: datetime) -> float:
-    target = now.replace(
-        hour=REFRESH_HOUR_UTC, minute=REFRESH_MINUTE_UTC, second=0, microsecond=0
-    )
+    target = now.replace(hour=REFRESH_HOUR_UTC, minute=REFRESH_MINUTE_UTC, second=0, microsecond=0)
     if target <= now:
         target += timedelta(days=1)
     return (target - now).total_seconds()
@@ -47,12 +45,12 @@ class MarketRefreshWorker:
 
     async def _run(self) -> None:
         while not self._stop.is_set():
-            delay = _seconds_until_next_run(datetime.now(timezone.utc))
+            delay = _seconds_until_next_run(datetime.now(UTC))
             logger.info("Next market refresh in %.0fs", delay)
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=delay)
                 break
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
             try:
                 result = await market.refresh()

@@ -2,8 +2,8 @@ import json
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.db import redis as redis_store
-from app.workers.ist_clock import ist_clock_worker
+from diwan.db import redis as redis_store
+from diwan.workers.ist_clock import ist_clock_worker
 
 router = APIRouter(prefix="/dev", tags=["dev"])
 

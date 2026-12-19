@@ -6,10 +6,10 @@ import time
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from app.api.market import KEY_INDICES
-from app.db import redis as redis_store
-from app.services.price_store import price_store
-from app.workers.ist_clock import ist_clock_worker
+from diwan.api.market import KEY_INDICES
+from diwan.db import redis as redis_store
+from diwan.services.price_store import price_store
+from diwan.workers.ist_clock import ist_clock_worker
 
 logger = logging.getLogger(__name__)
 
@@ -40,14 +40,9 @@ async def _load_nifty100_symbols() -> list[str]:
 def _build_payload(symbols: list[str]) -> dict:
     live_market = bool(ist_clock_worker.market_live)
     last_tick = price_store.last_tick_at
-    live_prices = (
-        last_tick is not None
-        and (int(time.time()) - last_tick) < FRESH_THRESHOLD_SECONDS
-    )
+    live_prices = last_tick is not None and (int(time.time()) - last_tick) < FRESH_THRESHOLD_SECONDS
     prices = {
-        symbol: p.model_dump()
-        for symbol in symbols
-        if (p := price_store.get(symbol)) is not None
+        symbol: p.model_dump() for symbol in symbols if (p := price_store.get(symbol)) is not None
     }
     return {
         "live_market": live_market,
@@ -71,11 +66,7 @@ async def stocks_status(request: Request) -> StreamingResponse:
                 break
             payload = _build_payload(symbols)
             yield f"data: {json.dumps(payload)}\n\n"
-            interval = (
-                OPEN_INTERVAL_SECONDS
-                if payload["live_market"]
-                else CLOSED_INTERVAL_SECONDS
-            )
+            interval = OPEN_INTERVAL_SECONDS if payload["live_market"] else CLOSED_INTERVAL_SECONDS
             await asyncio.sleep(interval)
 
     return StreamingResponse(

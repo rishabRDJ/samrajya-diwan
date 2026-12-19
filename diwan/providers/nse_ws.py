@@ -7,9 +7,9 @@ from urllib.parse import quote
 
 import websockets
 
-from app.providers.nse_parse import to_ticker_price
-from app.schemas.market_tick import MarketTick
-from app.services.price_store import price_store
+from diwan.providers.nse_parse import to_ticker_price
+from diwan.schemas.market_tick import MarketTick
+from diwan.services.price_store import price_store
 
 logger = logging.getLogger(__name__)
 
@@ -73,13 +73,9 @@ class NseWebSocketClient:
             delay = _current_delay_seconds()
             disconnect_reason = "unknown"
             if attempt == 1:
-                logger.info(
-                    "NSE WS first connection attempt to %s", self._index
-                )
+                logger.info("NSE WS first connection attempt to %s", self._index)
             else:
-                logger.info(
-                    "NSE WS reconnection attempt #%d to %s", attempt, self._index
-                )
+                logger.info("NSE WS reconnection attempt #%d to %s", attempt, self._index)
             try:
                 async with websockets.connect(
                     url,
@@ -87,19 +83,13 @@ class NseWebSocketClient:
                     ping_interval=None,
                     max_size=None,
                 ) as ws:
-                    logger.info(
-                        "NSE WS connected (attempt #%d) to %s", attempt, self._index
-                    )
+                    logger.info("NSE WS connected (attempt #%d) to %s", attempt, self._index)
                     while not self._stop.is_set():
                         try:
-                            message = await asyncio.wait_for(
-                                ws.recv(), timeout=delay
-                            )
-                        except asyncio.TimeoutError:
+                            message = await asyncio.wait_for(ws.recv(), timeout=delay)
+                        except TimeoutError:
                             disconnect_reason = f"idle >{delay}s"
-                            logger.warning(
-                                "NSE WS idle >%ss; forcing reconnect", delay
-                            )
+                            logger.warning("NSE WS idle >%ss; forcing reconnect", delay)
                             break
                         await self._handle_message(message)
                     else:
@@ -123,12 +113,12 @@ class NseWebSocketClient:
             logger.info("NSE WS will reconnect in %ss", delay)
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=delay)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
 
     def _should_reconnect(self) -> bool:
         # Lazy import avoids circular import with app.workers.ist_clock.
-        from app.workers.ist_clock import ist_clock_worker
+        from diwan.workers.ist_clock import ist_clock_worker
 
         return ist_clock_worker.market_live
 

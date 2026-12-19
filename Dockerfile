@@ -35,5 +35,4 @@ CMD ["sh", "-c", "\
     until nc -z \"$REDIS_HOST\" \"$REDIS_PORT\"; do echo \"waiting for redis $REDIS_HOST:$REDIS_PORT...\"; sleep 2; done; \
     echo 'infra is up, running migrations'; \
     if [ -f alembic.ini ]; then uv run alembic upgrade head; else echo 'no alembic.ini yet, skipping migrations'; fi; \
-    if [ -f pyproject.toml ]; then uv run uvicorn diwan.main:app --host 0.0.0.0 --port 3002; \
-    else uv run uvicorn main:app --host 0.0.0.0 --port 3002; fi"]
+    uv run uvicorn diwan.main:app --host 0.0.0.0 --port 3002"]

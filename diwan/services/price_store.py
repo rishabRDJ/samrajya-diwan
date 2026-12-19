@@ -12,7 +12,7 @@ tick arrives.
 import logging
 import time
 
-from app.schemas.market_tick import TickerPrice
+from diwan.schemas.market_tick import TickerPrice
 
 logger = logging.getLogger(__name__)
 

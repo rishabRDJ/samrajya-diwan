@@ -2,9 +2,9 @@ import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 
-from app.db import redis as redis_store
-from app.services.price_store import price_store
-from app.workers.ist_clock import ist_clock_worker
+from diwan.db import redis as redis_store
+from diwan.services.price_store import price_store
+from diwan.workers.ist_clock import ist_clock_worker
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +62,7 @@ class PriceSnapshotWorker:
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=TICK_SECONDS)
                 break
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
 
     async def _tick(self) -> None:

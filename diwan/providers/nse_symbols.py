@@ -3,11 +3,10 @@ import csv
 import io
 import logging
 import urllib.request
-from typing import Dict, Optional
 
 import httpx
 
-from app.providers.nse_indices import (
+from diwan.providers.nse_indices import (
     DEFAULT_TIMEOUT,
     IndexSnapshot,
     fetch_all_indices,
@@ -25,11 +24,11 @@ class NSESymbolMapper:
     def __init__(self, source: str = FYERS_NSE_CM_URL, is_url: bool = True):
         self.source = source
         self.is_url = is_url
-        self._instruments: Dict[str, dict] = {}
-        self._by_fyers_symbol: Dict[str, dict] = {}
-        self._by_isin: Dict[str, dict] = {}
+        self._instruments: dict[str, dict] = {}
+        self._by_fyers_symbol: dict[str, dict] = {}
+        self._by_isin: dict[str, dict] = {}
 
-    def load(self) -> Dict[str, dict]:
+    def load(self) -> dict[str, dict]:
         """Fetches and parses the Fyers CSV, populating internal lookup indexes."""
         if self.is_url:
             req = urllib.request.Request(self.source, headers={"User-Agent": "Mozilla/5.0"})
@@ -38,7 +37,7 @@ class NSESymbolMapper:
             reader = csv.reader(io.StringIO(content))
             self._parse_rows(reader)
         else:
-            with open(self.source, mode="r", encoding="utf-8") as f:
+            with open(self.source, encoding="utf-8") as f:
                 self._parse_rows(csv.reader(f))
 
         return self._instruments
@@ -58,10 +57,10 @@ class NSESymbolMapper:
             lot_size = row[3].strip()
             tick_size = row[4].strip()
             isin = row[5].strip()
-            fyers_symbol = row[9].strip()     # e.g., NSE:RELIANCE-EQ or NSE:NIFTY50-INDEX
-            exchange = row[10].strip()        # 10 = NSE
-            segment = row[11].strip()         # 10 = Capital Market (CM)
-            clean_ticker = row[13].strip()    # e.g., RELIANCE or NIFTY50
+            fyers_symbol = row[9].strip()  # e.g., NSE:RELIANCE-EQ or NSE:NIFTY50-INDEX
+            exchange = row[10].strip()  # 10 = NSE
+            segment = row[11].strip()  # 10 = Capital Market (CM)
+            clean_ticker = row[13].strip()  # e.g., RELIANCE or NIFTY50
 
             if exchange != "10" or segment != "10":
                 continue
@@ -73,10 +72,7 @@ class NSESymbolMapper:
                 and isin.startswith("INE")
             )
 
-            is_index = (
-                instrument_type == "10"
-                and fyers_symbol.endswith("-INDEX")
-            )
+            is_index = instrument_type == "10" and fyers_symbol.endswith("-INDEX")
 
             if not (is_mainboard_equity or is_index):
                 continue
@@ -98,29 +94,29 @@ class NSESymbolMapper:
                 self._by_isin[isin] = record
 
     @property
-    def all(self) -> Dict[str, dict]:
+    def all(self) -> dict[str, dict]:
         """Returns all mapped instruments keyed by clean ticker."""
         return self._instruments
 
     @property
-    def equities(self) -> Dict[str, dict]:
+    def equities(self) -> dict[str, dict]:
         """Returns only mainboard NSE equities."""
         return {k: v for k, v in self._instruments.items() if v["type"] == "EQUITY"}
 
     @property
-    def indices(self) -> Dict[str, dict]:
+    def indices(self) -> dict[str, dict]:
         """Returns only NSE indices."""
         return {k: v for k, v in self._instruments.items() if v["type"] == "INDEX"}
 
-    def get_by_symbol(self, symbol: str) -> Optional[dict]:
+    def get_by_symbol(self, symbol: str) -> dict | None:
         """Lookup by clean NSE symbol (e.g., 'RELIANCE', 'NIFTY50')."""
         return self._instruments.get(symbol.upper())
 
-    def get_by_fyers_symbol(self, fyers_symbol: str) -> Optional[dict]:
+    def get_by_fyers_symbol(self, fyers_symbol: str) -> dict | None:
         """Lookup by Fyers format (e.g., 'NSE:RELIANCE-EQ')."""
         return self._by_fyers_symbol.get(fyers_symbol.upper())
 
-    def get_by_isin(self, isin: str) -> Optional[dict]:
+    def get_by_isin(self, isin: str) -> dict | None:
         """Lookup equity by ISIN (e.g., 'INE002A01018')."""
         return self._by_isin.get(isin.upper())
 

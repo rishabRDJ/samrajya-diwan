@@ -4,9 +4,9 @@ import asyncio
 import logging
 from datetime import datetime, time, timedelta, timezone
 
-from app.db import redis as redis_store
-from app.providers.nse_status import fetch_market_live
-from app.providers.nse_ws import nse_ws_client
+from diwan.db import redis as redis_store
+from diwan.providers.nse_status import fetch_market_live
+from diwan.providers.nse_ws import nse_ws_client
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +24,7 @@ def _ist_now() -> datetime:
 
 
 def _in_trading_window(now: datetime) -> bool:
-    return (
-        now.weekday() < 5
-        and MARKET_OPEN <= now.time() <= MARKET_CLOSE
-    )
+    return now.weekday() < 5 and MARKET_OPEN <= now.time() <= MARKET_CLOSE
 
 
 class IstClockWorker:
@@ -94,7 +91,7 @@ class IstClockWorker:
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=TICK_SECONDS)
                 break
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
             await self._tick()
 
@@ -102,9 +99,7 @@ class IstClockWorker:
         now = _ist_now()
         self.last_ist_time = now
         interval = (
-            STATUS_CHECK_INTERVAL_OPEN_MIN
-            if self.market_live
-            else STATUS_CHECK_INTERVAL_CLOSED_MIN
+            STATUS_CHECK_INTERVAL_OPEN_MIN if self.market_live else STATUS_CHECK_INTERVAL_CLOSED_MIN
         )
         if now.minute % interval == 0:
             await self._check_status()
@@ -139,15 +134,13 @@ class IstClockWorker:
                     "source": "api",
                 },
             )
-            logger.info(
-                "Redis snapshot stored %s=market_live=%s", REDIS_STATUS_KEY, live
-            )
+            logger.info("Redis snapshot stored %s=market_live=%s", REDIS_STATUS_KEY, live)
         except Exception as exc:
             logger.warning("Failed to persist market status to Redis: %s", exc)
         if previous != live:
             logger.info("marketLive transition %s -> %s", previous, live)
             if previous and not live:
-                from app.workers.price_snapshot import price_snapshot_worker
+                from diwan.workers.price_snapshot import price_snapshot_worker
 
                 try:
                     await price_snapshot_worker.snapshot_now("market_live true->false")

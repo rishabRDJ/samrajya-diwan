@@ -1,8 +1,8 @@
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import Field, field_validator # type: ignore
-from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict # type: ignore
+from pydantic import Field, field_validator  # type: ignore
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict  # type: ignore
 
 
 class Settings(BaseSettings):
@@ -10,7 +10,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False,  # DB_HOST in .env -> settings.db_host
-        extra="ignore",        # unknown .env keys don't crash the app
+        extra="ignore",  # unknown .env keys don't crash the app
     )
 
     # --- App ---
@@ -69,5 +69,5 @@ def get_settings() -> Settings:
     return Settings()
 
 
-# Convenience: `from app.config import settings`
+# Convenience: `from diwan.config import settings`
 settings = get_settings()

@@ -3,12 +3,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import dev, market, stocks
-from app.config import settings
-from app.db.redis import close_redis, init_redis
-from app.workers.ist_clock import ist_clock_worker
-from app.workers.market_refresh import market_refresh_worker
-from app.workers.price_snapshot import price_snapshot_worker, restore_price_store
+from diwan.api import dev, market, stocks
+from diwan.config import settings
+from diwan.db.redis import close_redis, init_redis
+from diwan.workers.ist_clock import ist_clock_worker
+from diwan.workers.market_refresh import market_refresh_worker
+from diwan.workers.price_snapshot import price_snapshot_worker, restore_price_store
 
 
 @asynccontextmanager
@@ -29,6 +29,7 @@ async def lifespan(app: FastAPI):
         await price_snapshot_worker.stop()
         await ist_clock_worker.stop()
         await close_redis()
+
 
 app = FastAPI(title="Samrajya Diwan", version="0.1", lifespan=lifespan)
 
