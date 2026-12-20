@@ -12,6 +12,9 @@ dependencies = [
     "websockets>=13",
     "redis>=5.2",
     "yfinance>=1.9.0",
+    "alembic>=1.20.1",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "asyncpg>=0.32.0",
 ]
 
 [dependency-groups]

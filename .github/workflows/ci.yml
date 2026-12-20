@@ -33,6 +33,19 @@ jobs:
   test:
     name: Unit tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: diwan
+          POSTGRES_PASSWORD: diwan
+          POSTGRES_DB: diwan
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
       APP_ENV: ci
       DB_HOST: localhost
@@ -55,6 +68,8 @@ jobs:
           enable-cache: true
       - name: Install dependencies
         run: uv sync --frozen
+      - name: Alembic upgrade head
+        run: uv run alembic upgrade head
       - name: Pytest
         run: uv run pytest
 
