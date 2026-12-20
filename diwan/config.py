@@ -18,31 +18,22 @@ class Settings(BaseSettings):
     log_level: str = "info"
     port: int = 3002
 
-    # --- MySQL ---
+    # --- Postgres ---
     db_host: str
     db_port: int
     db_name: str
     db_user: str
     db_password: str
-    mysql_url: str
 
-    # --- MongoDB ---
-    mongo_host: str
-    mongo_port: int
-    mongo_db: str
-    mongo_user: str
-    mongo_password: str
+    # --- MongoDB (URL only; driver parses the rest) ---
     mongo_uri: str
 
-    # --- Redis ---
-    redis_host: str
-    redis_port: int
+    # --- Redis (URL only) ---
     redis_url: str
-    trade_closed_stream: str = "trade.closed"
 
     # --- Dwarpal ---
     dwarpal_api_url: str
-    dwarpal_system_token: str
+    system_api_key: str
 
     # --- Darbar / CORS ---
     darbar_app_url: str
@@ -51,10 +42,7 @@ class Settings(BaseSettings):
     # --- Fyers ---
     fyers_app_id: str
 
-    # --- Trading ---
-    watchlist: Annotated[list[str], NoDecode] = Field(default_factory=list)
-
-    @field_validator("cors_origins", "watchlist", mode="before")
+    @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_csv(cls, v):
         # .env stores these as "a,b,c"; turn them into a real list.
