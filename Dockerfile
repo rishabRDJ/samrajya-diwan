@@ -31,6 +31,11 @@ EXPOSE 3002
 # Wait for mongo and redis, apply alembic migrations if configured, then
 # boot uvicorn without --reload.
 CMD ["sh", "-c", "\
+    MONGO_HOST=$(uv run python -c \"from urllib.parse import urlparse; u=urlparse('$MONGO_URI'); print(u.hostname)\"); \
+    MONGO_PORT=$(uv run python -c \"from urllib.parse import urlparse; u=urlparse('$MONGO_URI'); print(u.port or 27017)\"); \
+    REDIS_HOST=$(uv run python -c \"from urllib.parse import urlparse; u=urlparse('$REDIS_URL'); print(u.hostname)\"); \
+    REDIS_PORT=$(uv run python -c \"from urllib.parse import urlparse; u=urlparse('$REDIS_URL'); print(u.port or 6379)\"); \
+    until nc -z \"$DB_HOST\" \"$DB_PORT\"; do echo \"waiting for postgres $DB_HOST:$DB_PORT...\"; sleep 2; done; \
     until nc -z \"$MONGO_HOST\" \"$MONGO_PORT\"; do echo \"waiting for mongo $MONGO_HOST:$MONGO_PORT...\"; sleep 2; done; \
     until nc -z \"$REDIS_HOST\" \"$REDIS_PORT\"; do echo \"waiting for redis $REDIS_HOST:$REDIS_PORT...\"; sleep 2; done; \
     echo 'infra is up, running migrations'; \
