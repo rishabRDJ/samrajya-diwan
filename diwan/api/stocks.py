@@ -3,11 +3,13 @@ import json
 import logging
 import time
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from diwan.api.market import KEY_INDICES
 from diwan.db import redis as redis_store
+from diwan.providers import yahoo
+from diwan.services import candle_service
 from diwan.services.price_store import price_store
 from diwan.workers.ist_clock import ist_clock_worker
 
@@ -77,4 +79,44 @@ async def stocks_status(request: Request) -> StreamingResponse:
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
         },
+    )
+
+
+@router.get("/{symbol}/candles")
+async def stock_candles(
+    symbol: str,
+    interval: str = Query(..., description="One of 5m, 15m, 30m, 1h, 1d"),
+    period: str | None = Query(
+        None,
+        description=(
+            "Optional yfinance period, must not exceed the interval's maximum "
+            "(5m/15m/30m: 1mo, 1h: 1y, 1d: 2y). Defaults to that maximum."
+        ),
+    ),
+) -> JSONResponse:
+    """Chart-ready OHLCV candles for one NIFTY 500 symbol."""
+    try:
+        payload = await candle_service.get_chart_candles(symbol, interval, period)
+    except candle_service.InvalidRange as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except candle_service.SymbolNotAllowed as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except candle_service.IndexSnapshotMissing as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except yahoo.YahooNoData as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except yahoo.YahooRateLimited as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+            headers={"Retry-After": "60"},
+        ) from exc
+    except yahoo.YahooUnavailable as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return JSONResponse(
+        content={
+            **payload,
+            "candles": [c.model_dump() for c in payload["candles"]],
+        }
     )
