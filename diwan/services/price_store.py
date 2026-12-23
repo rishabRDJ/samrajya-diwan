@@ -20,11 +20,40 @@ logger = logging.getLogger(__name__)
 class PriceStore:
     def __init__(self) -> None:
         self._prices: dict[str, TickerPrice] = {}
+        self._ohlc: dict[str, dict[str, float | int | None]] = {}
         self.last_tick_at: int | None = None
 
     def write(self, price: TickerPrice) -> None:
         self._prices[price.symbol] = price
         self.last_tick_at = int(time.time())
+        bucket = self._ohlc.get(price.symbol)
+        if bucket is None:
+            self._ohlc[price.symbol] = {
+                "o": price.ltp,
+                "h": price.ltp,
+                "l": price.ltp,
+                "c": price.ltp,
+                "change": price.change,
+                "pchange": price.pchange,
+                "volume": price.volume,
+                "t": price.t,
+            }
+        else:
+            if price.ltp > bucket["h"]:
+                bucket["h"] = price.ltp
+            if price.ltp < bucket["l"]:
+                bucket["l"] = price.ltp
+            bucket["c"] = price.ltp
+            bucket["change"] = price.change
+            bucket["pchange"] = price.pchange
+            bucket["volume"] = price.volume
+            bucket["t"] = price.t
+
+    def drain_ohlc(self) -> dict[str, dict[str, float | int | None]]:
+        """Return the OHLC bucket for the window since the last drain and clear it."""
+        drained = self._ohlc
+        self._ohlc = {}
+        return drained
 
     def load(self, mapping: dict[str, str]) -> int:
         """Rehydrate from Redis hash. Does not update last_tick_at."""

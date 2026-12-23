@@ -39,17 +39,25 @@ async def _load_nifty500_symbols() -> list[str]:
     )
 
 
-def _build_payload(symbols: list[str]) -> dict:
+def _build_payload(symbols: list[str], full_snapshot: bool) -> dict:
     live_market = bool(ist_clock_worker.market_live)
     last_tick = price_store.last_tick_at
     live_prices = last_tick is not None and (int(time.time()) - last_tick) < FRESH_THRESHOLD_SECONDS
-    prices = {
-        symbol: p.model_dump() for symbol in symbols if (p := price_store.get(symbol)) is not None
-    }
+    ohlc = price_store.drain_ohlc()
+    if full_snapshot:
+        prices = {
+            symbol: p.model_dump()
+            for symbol in symbols
+            if (p := price_store.get(symbol)) is not None
+        }
+        ohlc = {}
+    else:
+        prices = {}
     return {
         "live_market": live_market,
         "live_prices": live_prices,
         "prices": prices,
+        "ohlc": ohlc,
     }
 
 
@@ -62,12 +70,15 @@ async def stocks_status(request: Request) -> StreamingResponse:
     symbols = await _load_nifty500_symbols()
 
     async def event_source():
+        full_snapshot = True
         while True:
             if await request.is_disconnected():
                 logger.info("SSE client disconnected")
                 break
-            payload = _build_payload(symbols)
-            yield f"data: {json.dumps(payload)}\n\n"
+            payload = _build_payload(symbols, full_snapshot=full_snapshot)
+            if full_snapshot or payload["ohlc"]:
+                yield f"data: {json.dumps(payload)}\n\n"
+                full_snapshot = False
             interval = OPEN_INTERVAL_SECONDS if payload["live_market"] else CLOSED_INTERVAL_SECONDS
             await asyncio.sleep(interval)
 
