@@ -20,10 +20,10 @@ router = APIRouter(prefix="/stocks", tags=["stocks"])
 OPEN_INTERVAL_SECONDS = 1.0
 CLOSED_INTERVAL_SECONDS = 60.0
 FRESH_THRESHOLD_SECONDS = 10
-NIFTY_100_NAME = "NIFTY 100"
+NIFTY_500_NAME = "NIFTY 500"
 
 
-async def _load_nifty100_symbols() -> list[str]:
+async def _load_nifty500_symbols() -> list[str]:
     indices = await redis_store.get_json(KEY_INDICES)
     if not indices:
         raise HTTPException(
@@ -31,11 +31,11 @@ async def _load_nifty100_symbols() -> list[str]:
             detail="no index snapshot in Redis; call /market/refresh first",
         )
     for idx in indices:
-        if idx.get("name") == NIFTY_100_NAME:
+        if idx.get("name") == NIFTY_500_NAME:
             return list(idx.get("symbols") or [])
     raise HTTPException(
         status_code=503,
-        detail=f"{NIFTY_100_NAME} not present in index snapshot",
+        detail=f"{NIFTY_500_NAME} not present in index snapshot",
     )
 
 
@@ -55,11 +55,11 @@ def _build_payload(symbols: list[str]) -> dict:
 
 @router.get("/status")
 async def stocks_status(request: Request) -> StreamingResponse:
-    """SSE: market + NIFTY 100 prices.
+    """SSE: market + NIFTY 500 prices.
 
     Cadence: 1s while market is live, 60s when closed.
     """
-    symbols = await _load_nifty100_symbols()
+    symbols = await _load_nifty500_symbols()
 
     async def event_source():
         while True:
